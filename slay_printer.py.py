@@ -27,7 +27,7 @@ import pydirectinput
 from pynput import keyboard
 
 #---------------- settings you can change ----------------
-DRAWN_WIDTH = 300
+DRAWN_WIDTH = 200
 HORIZONTAL_STRETCH = 4
 VERTICAL_STRETCH = 3
 COLOR_THRESHOLD = 128
@@ -58,32 +58,32 @@ def process_image(image_path): # Open Given Image and Convert to Grayscale
     drawn_image = drawn_image.resize((DRAWN_WIDTH, int(drawn_image.height * (HORIZONTAL_STRETCH / VERTICAL_STRETCH) * (DRAWN_WIDTH / drawn_image.width) )))
     # drawn_image.resize((drawn_image.width * 8, drawn_image.height * 8), Image.NEAREST).show() #debugging: shows the grayscale image
 
-    # -------------- Converts Grayscale Image to Black and white and creates a list of dark pixels --------------
-    pixels = []
+    # -------------- Converts Grayscale Image to Black and white and creates a list of dark pixels_black_and_white --------------
+    pixels_black_and_white = []
     for x in range(drawn_image.width):
         for y in range(drawn_image.height):
             pixel = drawn_image.getpixel((x, y))
             if pixel < COLOR_THRESHOLD:
                 drawn_image.putpixel((x, y), 0)  # black
-                pixels.append((x, y ,1))
+                pixels_black_and_white.append((x, y ,1))
                 # print("##", end="")
             else:
                 drawn_image.putpixel((x, y), 255)  # white
                 # print("  ", end="")
-                pixels.append((x, y ,0))
+                pixels_black_and_white.append((x, y ,0))
         print()  # new line after each row
     # drawn_image.resize((drawn_image.width * 8, drawn_image.height * 8), Image.NEAREST).show() # debugging: shows the black and white image
-    return pixels, drawn_image.height
+    return pixels_black_and_white, drawn_image.height
 
 # ------------ Functions for controlling the mouse and keyboard ------------
 
-def process_strokes(pixels, image_height): # Processes the list of dark pixels to create a list of strokes (start and end points for each column of dark pixels)
+def process_strokes(pixels_black_and_white, image_height): # Processes the list of dark pixels_black_and_white to create a list of strokes (start and end points for each column of dark pixels_black_and_white)
     dark_strokes = []
     last_x = 0
     last_y = 0
     last_color = 0
     curent_stroke = []
-    for x, y, color in pixels:
+    for x, y, color in pixels_black_and_white:
         if color == 1:                                     # if the pixel is dark
             if last_color == 0:                                      # if the last pixel was light, start a new stroke
                 curent_stroke = [x, y, y]
@@ -125,7 +125,7 @@ def draw_image_less_dots(dark_strokes, image_height, start_x, start_y, horizonta
     start_x = start_x - (DRAWN_WIDTH * horizontal_stretch) // 2  # center the drawing horizontally
     start_y = start_y - (image_height * vertical_stretch) // 2  # center the drawing vertically
     for x, start_stroke, end_stroke in dark_strokes:
-        if (end_stroke - start_stroke) < 2:  # if the stroke is less than 2 pixels, skip it
+        if (end_stroke - start_stroke) < 2:  # if the stroke is less than 2 pixels_black_and_white, skip it
             continue
         if stop_drawing.is_set(): # if the stop_drawing event is set, stop drawing
             print("Drawing stopped.")
@@ -149,8 +149,8 @@ def on_press(key):
             print("Already drawing. Please wait until the current drawing is finished or press F9 to stop.")
             return  
         stop_drawing.clear()
-        pixels, image_height = process_image(image_path)
-        dark_strokes = process_strokes(pixels, image_height)
+        pixels_black_and_white, image_height = process_image(image_path)
+        dark_strokes = process_strokes(pixels_black_and_white, image_height)
         start_x, start_y = pydirectinput.position()
         is_drawing.set()  # Set the event to indicate that drawing is in progress
         threading.Thread(target=draw_image, args=(dark_strokes, image_height, start_x, start_y, HORIZONTAL_STRETCH, VERTICAL_STRETCH)).start()
@@ -159,8 +159,8 @@ def on_press(key):
                 print("Already drawing. Please wait until the current drawing is finished or press F9 to stop.")
                 return  
             stop_drawing.clear()
-            pixels, image_height = process_image(image_path)
-            dark_strokes = process_strokes(pixels, image_height)
+            pixels_black_and_white, image_height = process_image(image_path)
+            dark_strokes = process_strokes(pixels_black_and_white, image_height)
             start_x, start_y = pydirectinput.position()
             is_drawing.set()  # Set the event to indicate that drawing is in progress
             threading.Thread(target=draw_image_less_dots, args=(dark_strokes, image_height, start_x, start_y, HORIZONTAL_STRETCH, VERTICAL_STRETCH)).start()
